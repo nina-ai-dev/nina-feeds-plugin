@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<channel>
+  <title><![CDATA[Testville Herald - News]]></title>
+  <link>https://herald.test/news</link>
+  <atom:link href="https://herald.test/news/rss.xml" rel="self" type="application/rss+xml"/>
+  <image><title>Testville Herald</title><url>https://herald.test/logo.png</url></image>
+  <!-- <item><title>commented out</title></item> -->
+  <item>
+    <title><![CDATA[Bridge reopens after repairs & a long winter]]></title>
+    <description><![CDATA[<p>The old bridge is <b>open</b> again.</p><img src="x.png"/>]]></description>
+    <link>https://herald.test/news/bridge</link>
+    <pubDate>Wed, 09 Dec 2026 07:30:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>Council votes on the &quot;green&quot; budget &#8211; again</title>
+    <description>&lt;p&gt;A second vote, after the first was &amp;quot;void&amp;quot;.&lt;/p&gt;</description>
+    <link>https://herald.test/news/budget</link>
+    <pubDate>Wed, 09 Dec 2026 09:05:00 +0100</pubDate>
+  </item>
+  <item>
+    <title>An undated note</title>
+    <link>https://herald.test/news/note</link>
+  </item>
+</channel>
+</rss>

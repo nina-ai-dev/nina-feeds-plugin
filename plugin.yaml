@@ -1,0 +1,27 @@
+# nina-feeds-plugin: the news and blogs the person follows, read from their RSS or Atom feeds (no key, no account), for
+# her news report. Built ontology first (nina-narratives methodology/ONTOLOGY-FIRST.md): its answers are in the terms of
+# her desk field (ontology/fields/desk.yaml): a feed, its stories, its publisher. Every story names its publisher: it is
+# the publisher's statement, never a fact of hers. A module in her process, so the same on a phone as on a Pi. Its
+# tools are her tasks': no rule domain, no card.
+name: feeds
+kind: endpoints                 # no Metis domain of its own: its tools are her tasks'
+version: 0.1.0
+line: "news and blogs the person follows, from their RSS or Atom feeds: the newest stories, each with its publisher"
+module:                         # a WASM module in Nina's own process, on her contract (nina-live wasmplug/ABI.md)
+  wasm: nina-feeds.wasm         # its release carries nina-feeds.wasm
+  mcp: true                     # Nina serves MCP for it from these tools
+  tools:
+    - name: feeds_list
+      description: "The feeds the person follows (news sites, blogs): each one's address and its publisher's name."
+      input_schema: {type: object, properties: {}}
+    - name: feeds_read
+      description: "The newest stories of the feeds followed (or of one feed): each with its title, a summary, its link, when it was published and its publisher. Each story is its publisher's statement: say whose it is. Words narrow it to stories that mention them."
+      input_schema: {type: object, properties: {feed: {type: string, description: "one feed's address (none: every feed followed)"}, words: {type: string}, top: {type: integer, description: "how many (10; at most 30)"}}}
+    - name: feeds_follow
+      description: "Follow a feed (only when the person asked): a news site's or a blog's RSS or Atom address. It is read once first: an address that is not a feed is refused."
+      input_schema: {type: object, properties: {address: {type: string, description: "the feed's http(s) address"}}, required: [address]}
+    - name: feeds_unfollow
+      description: "Stop following a feed (only when the person asked)."
+      input_schema: {type: object, properties: {address: {type: string, description: "its address, from feeds_list"}}, required: [address]}
+config:                         # her Settings' card for this plugin
+  - {key: feeds, label: "Feeds to follow", kind: text, help: "RSS or Atom addresses, comma separated (more can be followed by asking her)"}

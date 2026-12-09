@@ -1,0 +1,13 @@
+# Feeds tied to Nina's ontology (nina-narratives methodology/ONTOLOGY-FIRST.md; checked by ontology/providers.py).
+# The field's entities and operations: nina-narratives ontology/fields/desk.yaml.
+ontology: nina_ontology
+entities:
+  feed: {class: feed}
+  story: {class: statement}      # what the publisher says, not a fact of hers
+  publisher: {class: service}
+tools:                           # the field's operations
+  feeds_list: read               # list_feeds
+  feeds_read: read               # read_stories
+  feeds_follow: {deed: add, class: record}       # follow_feed
+  feeds_unfollow: {deed: remove, class: record}  # unfollow_feed
+provides: {desk: [feed, statement]}
