@@ -11,6 +11,7 @@ has feeds, stories and publishers; this plugin answers in its terms.
 |---|---|---|
 | `feeds_list` | list feeds (read) | each feed's address and its publisher |
 | `feeds_read {feed, words, top}` | read stories (read) | the newest first: title, summary, link, published, publisher, feed; the feeds that did not answer |
+| `feeds_read {headlines: true}` | read stories (read) | the news in brief: title, publisher and when; five, no more than two of one publisher |
 | `feeds_follow {address}` | follow a feed (a deed: her rules are asked first) | read once first: an address that is not a feed is refused |
 | `feeds_unfollow {address}` | unfollow a feed (a deed) | |
 

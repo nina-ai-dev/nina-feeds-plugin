@@ -13,7 +13,7 @@ import (
 )
 
 // Version is plugin.yaml's (a test checks it against it).
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 // UserAgent names the client to the publishers (name, version, where it comes from).
 const UserAgent = "nina-feeds-plugin/" + Version + " (+https://github.com/nina-ai-dev/nina-feeds-plugin)"
@@ -248,8 +248,9 @@ func when(s string) time.Time {
 	return time.Time{}
 }
 
-// stories: feeds_read {"feed": an address (none: every feed followed), "words", "top"} → {"stories": [{title,
-// summary, link, published, publisher, feed}], "unread": [{feed, why}], "note"}: the newest first.
+// stories: feeds_read {"feed": an address (none: every feed followed), "words", "top", "headlines"} → {"stories":
+// [{title, summary, link, published, publisher, feed}], "unread": [{feed, why}], "note"}: the newest first. Headlines:
+// the news in brief: a title, its publisher and when, no more than two of one publisher, five unless asked otherwise.
 func (p *Plugin) stories(args []byte) error {
 	which := p.feeds
 	if a := p.arg(args, "feed"); a != "" {
@@ -265,7 +266,11 @@ func (p *Plugin) stories(args []byte) error {
 		return errors.New("no feed is followed yet: feeds_follow one (a news site's RSS or Atom address)")
 	}
 	words := strings.ToLower(p.arg(args, "words"))
+	headlines := p.arg(args, "headlines") == "true"
 	top := p.number(args, "top", 10, 30)
+	if headlines {
+		top = p.number(args, "top", 5, 10)
+	}
 	type told struct {
 		story
 		publisher, feed string
@@ -295,6 +300,16 @@ func (p *Plugin) stories(args []byte) error {
 			all[j], all[j-1] = all[j-1], all[j]
 		}
 	}
+	if headlines { // no more than two of one publisher: the news, not one paper's front page
+		per, kept := map[string]int{}, all[:0]
+		for _, s := range all {
+			if per[s.publisher] < 2 {
+				per[s.publisher]++
+				kept = append(kept, s)
+			}
+		}
+		all = kept
+	}
 	for i, s := range all {
 		if i == top {
 			break
@@ -303,6 +318,13 @@ func (p *Plugin) stories(args []byte) error {
 			o = append(o, ',')
 		}
 		o = appendStr(append(o, `{"title":`...), s.title)
+		if headlines {
+			if !s.at.IsZero() {
+				o = appendStr(append(o, `,"published":`...), s.at.UTC().Format(time.RFC3339))
+			}
+			o = append(appendStr(append(o, `,"publisher":`...), s.publisher), '}')
+			continue
+		}
 		if s.summary != "" && s.summary != s.title {
 			o = appendStr(append(o, `,"summary":`...), clip(s.summary, 300))
 		}
@@ -329,7 +351,11 @@ func (p *Plugin) stories(args []byte) error {
 		}
 		o = append(o, ']')
 	}
-	o = appendStr(append(o, `,"note":`...), "each story is its publisher's statement: say whose it is (\"the BBC reports…\"), never as a fact of yours")
+	note := "each story is its publisher's statement: say whose it is (\"the BBC reports…\"), never as a fact of yours"
+	if headlines {
+		note = "the headlines only: say them briefly, each with its publisher (\"the BBC: …\"), never as facts of yours; more of one only when the person asks"
+	}
+	o = appendStr(append(o, `,"note":`...), note)
 	p.out = append(o, '}')
 	return nil
 }

@@ -8,6 +8,6 @@ entities:
 tools:                           # the field's operations
   feeds_list: read               # list_feeds
   feeds_read: read               # read_stories
-  feeds_follow: {deed: add, class: record}       # follow_feed
-  feeds_unfollow: {deed: remove, class: record}  # unfollow_feed
+  feeds_follow: {deed: add, class: feed}         # follow_feed (a feed is_a record; the planner's step is "add feed")
+  feeds_unfollow: {deed: remove, class: feed}    # unfollow_feed
 provides: {desk: [feed, statement]}

@@ -5,7 +5,7 @@
 # tools are her tasks': no rule domain, no card.
 name: feeds
 kind: endpoints                 # no Metis domain of its own: its tools are her tasks'
-version: 0.1.0
+version: 0.1.1
 line: "news and blogs the person follows, from their RSS or Atom feeds: the newest stories, each with its publisher"
 module:                         # a WASM module in Nina's own process, on her contract (nina-live wasmplug/ABI.md)
   wasm: nina-feeds.wasm         # its release carries nina-feeds.wasm
@@ -15,8 +15,8 @@ module:                         # a WASM module in Nina's own process, on her co
       description: "The feeds the person follows (news sites, blogs): each one's address and its publisher's name."
       input_schema: {type: object, properties: {}}
     - name: feeds_read
-      description: "The newest stories of the feeds followed (or of one feed): each with its title, a summary, its link, when it was published and its publisher. Each story is its publisher's statement: say whose it is. Words narrow it to stories that mention them."
-      input_schema: {type: object, properties: {feed: {type: string, description: "one feed's address (none: every feed followed)"}, words: {type: string}, top: {type: integer, description: "how many (10; at most 30)"}}}
+      description: "The newest stories of the feeds followed (or of one feed): each with its title, a summary, its link, when it was published and its publisher. Each story is its publisher's statement: say whose it is. Words narrow it to stories that mention them. For what is in the news, the headlines (headlines: true): titles and publishers only, a few, no more than two of one publisher; say them briefly."
+      input_schema: {type: object, properties: {feed: {type: string, description: "one feed's address (none: every feed followed)"}, words: {type: string}, top: {type: integer, description: "how many (10, or 5 as headlines; at most 30, or 10 as headlines)"}, headlines: {type: boolean, description: "the headlines only: a title, its publisher and when"}}}
     - name: feeds_follow
       description: "Follow a feed (only when the person asked): a news site's or a blog's RSS or Atom address. It is read once first: an address that is not a feed is refused."
       input_schema: {type: object, properties: {address: {type: string, description: "the feed's http(s) address"}}, required: [address]}

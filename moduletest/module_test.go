@@ -147,6 +147,40 @@ func TestTheStoriesOfTheFeedsFollowed(t *testing.T) {
 	}
 }
 
+// The headlines: titles, publishers and when only, the newest first, no more than two of one publisher (the Herald's
+// third story left out, the blog's older one in), five unless asked; their note asks them said briefly, each with its
+// publisher. CONTROLS: top still bounds them; words still narrow them; without headlines, the stories in full.
+func TestTheHeadlines(t *testing.T) {
+	p := load(t, &publishers{}, t.TempDir(), `{"feeds": "https://herald.test/news/rss.xml, https://blog.test/atom.xml"}`)
+	a := call(t, p, "feeds_read", `{"headlines": true}`)
+	want := []story{
+		{Title: "Council votes on the \"green\" budget – again", Published: "2026-12-09T08:05:00Z", Publisher: "Testville Herald - News"},
+		{Title: "Why feeds still matter", Published: "2026-12-09T08:00:00Z", Publisher: "A Test Blog"},
+		{Title: "Bridge reopens after repairs & a long winter", Published: "2026-12-09T07:30:00Z", Publisher: "Testville Herald - News"},
+		{Title: "Older post", Published: "2026-12-01T06:00:00Z", Publisher: "A Test Blog"},
+	}
+	if len(a.Stories) != len(want) {
+		t.Fatalf("headlines: %+v", a.Stories)
+	}
+	for i := range want {
+		if a.Stories[i] != want[i] {
+			t.Errorf("headline %d:\n got %+v\nwant %+v", i, a.Stories[i], want[i])
+		}
+	}
+	if !strings.Contains(a.Note, "headlines only") || !strings.Contains(a.Note, "publisher") {
+		t.Errorf("note: %q", a.Note)
+	}
+	if a = call(t, p, "feeds_read", `{"headlines": true, "top": 1}`); len(a.Stories) != 1 || a.Stories[0].Title != want[0].Title {
+		t.Errorf("CONTROL: top 1: %+v", a.Stories)
+	}
+	if a = call(t, p, "feeds_read", `{"headlines": true, "words": "bridge"}`); len(a.Stories) != 2 || a.Stories[1].Summary != "" {
+		t.Errorf("CONTROL: narrowed: %+v", a.Stories)
+	}
+	if a = call(t, p, "feeds_read", `{"headlines": false}`); len(a.Stories) != 5 || a.Stories[0].Summary == "" || a.Stories[0].Link == "" {
+		t.Errorf("CONTROL: in full: %+v", a.Stories)
+	}
+}
+
 // Following a feed: read once first (a page that is no feed refused), kept in its data folder across a restart; a
 // feed let go. CONTROLS: an address that is none, a feed not followed, refused; following one twice is one.
 func TestFollowingAFeed(t *testing.T) {
