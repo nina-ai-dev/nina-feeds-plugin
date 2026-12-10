@@ -6,8 +6,8 @@ entities:
   story: {class: statement}      # what the publisher says, not a fact of hers
   publisher: {class: service}
 tools:                           # the field's operations
-  feeds_list: read               # list_feeds
-  feeds_read: read               # read_stories
+  feeds_list: {read: feed}       # list_feeds
+  feeds_read: {read: statement}  # read_stories
   feeds_follow: {deed: add, class: feed}         # follow_feed (a feed is_a record; the planner's step is "add feed")
   feeds_unfollow: {deed: remove, class: feed}    # unfollow_feed
 provides: {desk: [feed, statement]}
