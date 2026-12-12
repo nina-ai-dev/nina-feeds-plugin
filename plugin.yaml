@@ -5,6 +5,7 @@
 # tools are her tasks': no rule domain, no card.
 name: feeds
 kind: endpoints                 # no Metis domain of its own: its tools are her tasks'
+category: services/information
 version: 0.1.1
 line: "news and blogs the person follows, from their RSS or Atom feeds: the newest stories, each with its publisher"
 module:                         # a WASM module in Nina's own process, on her contract (nina-live wasmplug/ABI.md)
