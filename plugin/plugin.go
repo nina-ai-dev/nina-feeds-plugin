@@ -2,7 +2,8 @@
 // key, no account). It answers in the terms of her ontology's desk field (nina-narratives ontology/fields/desk.yaml):
 // a feed, its stories, its publisher. A story is its publisher's statement, never a fact of hers: every story it gives
 // names its publisher, so she can say whose it is. Following and leaving a feed are its deeds (her rules are asked
-// first: its ontology.yaml); the list of feeds followed is its own file in its data folder.
+// first: its ontology.yaml); the list of feeds followed is its own file in its data folder. Its news skill
+// (nina_news_headlines) is her voice's own read: "what is the news today?" is answered by it, with no task.
 package plugin
 
 import (
@@ -13,7 +14,7 @@ import (
 )
 
 // Version is plugin.yaml's (a test checks it against it).
-const Version = "0.1.1"
+const Version = "0.2.0"
 
 // UserAgent names the client to the publishers (name, version, where it comes from).
 const UserAgent = "nina-feeds-plugin/" + Version + " (+https://github.com/nina-ai-dev/nina-feeds-plugin)"
@@ -23,6 +24,19 @@ const (
 	Most  = 40
 	Stale = 10 * time.Minute
 )
+
+// Defaults: the feeds followed until the person changes the list (a follow, an unfollow, or the feeds on its card):
+// well-known public news feeds, none tied to a household. Each with the name she says it by.
+var Defaults = []struct{ Address, Name string }{
+	{"https://feeds.bbci.co.uk/news/world/rss.xml", "BBC News"},
+	{"https://www.theguardian.com/world/rss", "The Guardian"},
+	{"https://feeds.npr.org/1004/rss.xml", "NPR"},
+	{"https://rss.dw.com/rdf/rss-en-world", "Deutsche Welle"},
+}
+
+// NoFeeds: her words when nothing is followed (the person let every feed go): said plainly, never a web search's news.
+const NoFeeds = "No news feed is followed. Say so plainly: \"I don't follow any news feeds yet.\" Offer to follow one " +
+	"the person names. Do not search the web for the news instead."
 
 // Host is Nina's facilities as the plugin uses them.
 type Host interface {
@@ -64,13 +78,20 @@ type Plugin struct {
 
 const maxAnswer = 1 << 20
 
-// file: the feeds followed (a line each: its address, a tab, its title).
-const file = "feeds.tsv"
+// file: the feeds followed (its header, then a line each: its address, a tab, its title). The header tells the
+// person's list, even an empty one, from no list yet (a missing file reads as empty, as did 0.1's list emptied).
+const (
+	file   = "feeds.tsv"
+	header = "# nina-feeds: the feeds the person follows"
+)
 
-// Start reads the feeds followed: its file, and those its card names (feeds: addresses, comma separated).
+// Start reads the feeds followed: its file, and those its card names (feeds: addresses, comma separated); with
+// neither (no list of the person's yet), the Defaults.
 func (p *Plugin) Start() error {
 	p.buf, p.val, p.read = make([]byte, maxAnswer), make([]byte, 8<<10), map[string]read{}
+	theirs := false
 	if n, err := p.H.DataGet(file, p.buf); err == nil {
+		theirs = strings.HasPrefix(string(p.buf[:n]), header)
 		for _, line := range strings.Split(string(p.buf[:n]), "\n") {
 			a, t, _ := strings.Cut(line, "\t")
 			if a = strings.TrimSpace(a); address(a) {
@@ -83,6 +104,11 @@ func (p *Plugin) Start() error {
 			if x = strings.TrimSpace(x); address(x) && p.find(x) < 0 {
 				p.feeds = append(p.feeds, feed{address: x})
 			}
+		}
+	}
+	if !theirs && len(p.feeds) == 0 {
+		for _, d := range Defaults {
+			p.feeds = append(p.feeds, feed{d.Address, d.Name})
 		}
 	}
 	return nil
@@ -108,6 +134,8 @@ func (p *Plugin) Tool(name string, args []byte) (string, error) {
 		err = p.follow(args)
 	case "feeds_unfollow":
 		err = p.unfollow(args)
+	case "nina_news_headlines":
+		err = p.headlines(args)
 	default:
 		return "", errors.New("no tool " + name)
 	}
@@ -284,10 +312,7 @@ func (p *Plugin) stories(args []byte) error {
 			unread = append(unread, [2]string{f.address, err.Error()})
 			continue
 		}
-		pub := r.publisher
-		if pub == "" {
-			pub = f.title
-		}
+		pub := firstNonEmpty(f.title, r.publisher) // the name it was followed by (a default's own), else the feed's
 		for _, s := range r.stories {
 			if words != "" && !strings.Contains(strings.ToLower(s.title+" "+s.summary), words) {
 				continue
@@ -405,7 +430,7 @@ func (p *Plugin) unfollow(args []byte) error {
 }
 
 func (p *Plugin) save() error {
-	var b []byte
+	b := []byte(header + "\n")
 	for _, f := range p.feeds {
 		b = append(append(append(append(b, f.address...), '\t'), strings.ReplaceAll(strings.ReplaceAll(f.title, "\t", " "), "\n", " ")...), '\n')
 	}
@@ -421,4 +446,68 @@ func firstNonEmpty(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// headlines: nina_news_headlines {"top"}: her news skill, her voice's own read. The headlines of every feed followed
+// as words for her to say (her provider formats them: nina-live app/skills.go): a title each with its publisher, the
+// newest first, no more than two of one publisher; the feeds that did not answer named; none followed: NoFeeds.
+func (p *Plugin) headlines(args []byte) error {
+	if len(p.feeds) == 0 {
+		p.out = append(p.out[:0], NoFeeds...)
+		return nil
+	}
+	top := p.number(args, "top", 5, 10)
+	type line struct {
+		title, publisher string
+		at               time.Time
+	}
+	var all []line
+	var unread []string
+	for _, f := range p.feeds {
+		r, err := p.fetch(f.address)
+		if err != nil {
+			unread = append(unread, firstNonEmpty(f.title, f.address))
+			continue
+		}
+		pub := firstNonEmpty(f.title, r.publisher)
+		for _, s := range r.stories {
+			if s.title != "" {
+				all = append(all, line{s.title, pub, s.at})
+			}
+		}
+	}
+	for i := 1; i < len(all); i++ { // the newest first (undated after the dated, in their feed's order)
+		for j := i; j > 0 && all[j].at.After(all[j-1].at); j-- {
+			all[j], all[j-1] = all[j-1], all[j]
+		}
+	}
+	o := p.out[:0]
+	per, n := map[string]int{}, 0
+	for _, l := range all {
+		if n == top {
+			break
+		}
+		if per[l.publisher] == 2 {
+			continue
+		}
+		per[l.publisher]++
+		n++
+		if n == 1 {
+			o = append(o, "The headlines of the news feeds the person follows, newest first. Each is its publisher's, "+
+				"not yours: say them briefly, each with its publisher (\"BBC News: …\").\n"...)
+		}
+		o = append(append(append(append(o, "- "...), l.publisher...), ": "...), firstLine(l.title)...)
+		o = append(o, '\n')
+	}
+	switch {
+	case n == 0 && len(unread) > 0:
+		o = append(o, "None of the news feeds followed answered just now ("+strings.Join(unread, ", ")+"). Say so; do "+
+			"not pass off a web search as their news."...)
+	case n == 0:
+		o = append(o, "The news feeds followed have no stories just now. Say so."...)
+	case len(unread) > 0:
+		o = append(o, "Did not answer just now: "+strings.Join(unread, ", ")+"."...)
+	}
+	p.out = []byte(strings.TrimRight(string(o), "\n"))
+	return nil
 }

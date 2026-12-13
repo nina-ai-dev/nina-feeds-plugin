@@ -10,4 +10,4 @@ tools:                           # the field's operations
   feeds_read: {read: statement}  # read_stories
   feeds_follow: {deed: add, class: feed}         # follow_feed (a feed is_a record; the planner's step is "add feed")
   feeds_unfollow: {deed: remove, class: feed}    # unfollow_feed
-provides: {desk: [feed, statement]}
+provides: {desk: [feed, statement], news: [feed, statement]}   # news: her voice's own read (nina_news_headlines)

@@ -2,11 +2,12 @@
 # her news report. Built ontology first (nina-narratives methodology/ONTOLOGY-FIRST.md): its answers are in the terms of
 # her desk field (ontology/fields/desk.yaml): a feed, its stories, its publisher. Every story names its publisher: it is
 # the publisher's statement, never a fact of hers. A module in her process, so the same on a phone as on a Pi. Its
-# tools are her tasks': no rule domain, no card.
+# tools are her tasks': no rule domain, no card; its news skill (nina_news_headlines) is her voice's own read, so "what
+# is the news today?" is answered with no task.
 name: feeds
 kind: endpoints                 # no Metis domain of its own: its tools are her tasks'
 category: services/information
-version: 0.1.1
+version: 0.2.0
 line: "news and blogs the person follows, from their RSS or Atom feeds: the newest stories, each with its publisher"
 module:                         # a WASM module in Nina's own process, on her contract (nina-live wasmplug/ABI.md)
   wasm: nina-feeds.wasm         # its release carries nina-feeds.wasm
@@ -21,8 +22,13 @@ module:                         # a WASM module in Nina's own process, on her co
     - name: feeds_follow
       description: "Follow a feed (only when the person asked): a news site's or a blog's RSS or Atom address. It is read once first: an address that is not a feed is refused."
       input_schema: {type: object, properties: {address: {type: string, description: "the feed's http(s) address"}}, required: [address]}
+    - name: nina_news_headlines
+      description: "Her news skill, her voice's own read (nina-live app/skills.go): the headlines of every feed followed, as words, each with its publisher; none followed: said so."
+      input_schema: {type: object, properties: {top: {type: integer, description: "how many (5, at most 10)"}}}
     - name: feeds_unfollow
       description: "Stop following a feed (only when the person asked)."
       input_schema: {type: object, properties: {address: {type: string, description: "its address, from feeds_list"}}, required: [address]}
+provides:                       # her skills it provides (nina-live app/skills.go): her news tool (nina_news_headlines)
+  news: [headlines]
 config:                         # her Settings' card for this plugin
-  - {key: feeds, label: "Feeds to follow", kind: text, help: "RSS or Atom addresses, comma separated (more can be followed by asking her)"}
+  - {key: feeds, label: "Feeds to follow", kind: text, help: "RSS or Atom addresses, comma separated (more can be followed by asking her). With none here and none followed yet, she follows BBC News, The Guardian, NPR and Deutsche Welle until the list is changed."}

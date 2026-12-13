@@ -186,6 +186,7 @@ func TestTheHeadlines(t *testing.T) {
 func TestFollowingAFeed(t *testing.T) {
 	s := &publishers{}
 	data := t.TempDir()
+	ownList(t, data) // the person's own list, empty (no list at all: the defaults, TestTheDefaultFeeds)
 	p := load(t, s, data, "")
 	if _, err := p.Tool(context.Background(), []byte("feeds_read"), []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "no feed is followed yet") {
 		t.Fatalf("nothing followed: %v", err)
@@ -214,6 +215,104 @@ func TestFollowingAFeed(t *testing.T) {
 	}
 	if a := call(t, p, "feeds_list", `{}`); len(a.Feeds) != 0 {
 		t.Fatalf("still: %+v", a.Feeds)
+	}
+}
+
+// ownList: the person's own list of feeds in its data folder (its header, then a line each).
+func ownList(t *testing.T, data string, lines ...string) {
+	t.Helper()
+	b := "# nina-feeds: the feeds the person follows\n" + strings.Join(lines, "")
+	if err := os.WriteFile(filepath.Join(data, "feeds.tsv"), []byte(b), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// headlines: nina_news_headlines, her voice's own read: its words, as her voice gets them.
+func headlines(t *testing.T, p *wasmplug.Plugin) string {
+	t.Helper()
+	b, err := p.Tool(context.Background(), []byte("nina_news_headlines"), []byte(`{}`))
+	if err != nil {
+		t.Fatalf("nina_news_headlines: %v", err)
+	}
+	return string(b)
+}
+
+// Her news for her voice (nina_news_headlines: "what is the news today?" answered with no task): the headlines of
+// every feed followed, newest first, each line with its publisher, two of one publisher at most; a feed that did not
+// answer named. Nothing followed: said plainly, never a web search's news. CONTROLS: none of the feeds answering is
+// said as that, not as no news; the voice's words are words, not the tasks' JSON.
+func TestHerNewsForHerVoice(t *testing.T) {
+	p := load(t, &publishers{}, t.TempDir(), `{"feeds": "https://herald.test/news/rss.xml, https://blog.test/atom.xml, https://gone.test/rss"}`)
+	got := headlines(t, p)
+	want := "The headlines of the news feeds the person follows, newest first. Each is its publisher's, not yours: say them briefly, each with its publisher (\"BBC News: …\").\n" +
+		"- Testville Herald - News: Council votes on the \"green\" budget – again\n" +
+		"- A Test Blog: Why feeds still matter\n" +
+		"- Testville Herald - News: Bridge reopens after repairs & a long winter\n" +
+		"- A Test Blog: Older post\n" +
+		"Did not answer just now: https://gone.test/rss."
+	if got != want {
+		t.Errorf("headlines:\n got %q\nwant %q", got, want)
+	}
+	if strings.HasPrefix(got, "{") {
+		t.Error("CONTROL: JSON for her voice")
+	}
+	data := t.TempDir()
+	ownList(t, data)
+	if got := headlines(t, load(t, &publishers{}, data, "")); got != plugin.NoFeeds || !strings.Contains(got, "I don't follow any news feeds yet") || !strings.Contains(got, "Do not search the web") {
+		t.Errorf("nothing followed: %q", got)
+	}
+	if got := headlines(t, load(t, &publishers{}, t.TempDir(), `{"feeds": "https://gone.test/rss"}`)); !strings.HasPrefix(got, "None of the news feeds followed answered just now (https://gone.test/rss)") {
+		t.Errorf("CONTROL: none answering: %q", got)
+	}
+}
+
+// With no list of the person's yet, the plugin follows a few well-known public news feeds (none tied to a
+// household), each by the name she says it by; the person changes the list as ever, and their list, even an empty
+// one, is theirs from then on. CONTROLS: a list of theirs, or feeds on its card, means no defaults; an empty file
+// with no header (0.1's list emptied, or none) still gets them.
+func TestTheDefaultFeeds(t *testing.T) {
+	data := t.TempDir()
+	p := load(t, &publishers{}, data, "")
+	a := call(t, p, "feeds_list", `{}`)
+	if len(a.Feeds) != len(plugin.Defaults) {
+		t.Fatalf("defaults: %+v", a.Feeds)
+	}
+	for i, d := range plugin.Defaults {
+		if a.Feeds[i].Address != d.Address || a.Feeds[i].Title != d.Name || !strings.HasPrefix(d.Address, "https://") {
+			t.Errorf("default %d: %+v", i, a.Feeds[i])
+		}
+	}
+	files[plugin.Defaults[0].Address] = "rss.xml" // its stories, said by the name she follows it by, not the feed's own title
+	defer delete(files, plugin.Defaults[0].Address)
+	if got := headlines(t, p); !strings.Contains(got, "\n- "+plugin.Defaults[0].Name+": Council votes") || strings.Contains(got, "Testville") ||
+		!strings.HasSuffix(got, "Did not answer just now: The Guardian, NPR, Deutsche Welle.") {
+		t.Errorf("the defaults' headlines: %q", got)
+	}
+	if a := call(t, p, "feeds_unfollow", `{"address": "`+plugin.Defaults[0].Address+`"}`); a.Done != "no longer following "+plugin.Defaults[0].Name {
+		t.Fatalf("let go: %+v", a)
+	}
+	if a := call(t, load(t, &publishers{}, data, ""), "feeds_list", `{}`); len(a.Feeds) != len(plugin.Defaults)-1 {
+		t.Errorf("after a restart, their list: %+v", a.Feeds)
+	}
+	p = load(t, &publishers{}, data, "")
+	for _, d := range plugin.Defaults[1:] {
+		call(t, p, "feeds_unfollow", `{"address": "`+d.Address+`"}`)
+	}
+	if got := headlines(t, load(t, &publishers{}, data, "")); got != plugin.NoFeeds {
+		t.Errorf("CONTROL: every one let go, then a restart: %q", got)
+	}
+	own := t.TempDir()
+	ownList(t, own, "https://blog.test/atom.xml\tA Test Blog\n")
+	if a := call(t, load(t, &publishers{}, own, ""), "feeds_list", `{}`); len(a.Feeds) != 1 {
+		t.Errorf("CONTROL: their own list: %+v", a.Feeds)
+	}
+	if a := call(t, load(t, &publishers{}, t.TempDir(), `{"feeds": "https://blog.test/atom.xml"}`), "feeds_list", `{}`); len(a.Feeds) != 1 {
+		t.Errorf("CONTROL: feeds on its card: %+v", a.Feeds)
+	}
+	old := t.TempDir()
+	os.WriteFile(filepath.Join(old, "feeds.tsv"), nil, 0o600)
+	if a := call(t, load(t, &publishers{}, old, ""), "feeds_list", `{}`); len(a.Feeds) != len(plugin.Defaults) {
+		t.Errorf("CONTROL: 0.1's empty list: %+v", a.Feeds)
 	}
 }
 
