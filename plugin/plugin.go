@@ -14,7 +14,7 @@ import (
 )
 
 // Version is plugin.yaml's (a test checks it against it).
-const Version = "0.2.0"
+const Version = "0.2.1"
 
 // UserAgent names the client to the publishers (name, version, where it comes from).
 const UserAgent = "nina-feeds-plugin/" + Version + " (+https://github.com/nina-ai-dev/nina-feeds-plugin)"

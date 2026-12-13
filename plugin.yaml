@@ -7,7 +7,7 @@
 name: feeds
 kind: endpoints                 # no Metis domain of its own: its tools are her tasks'
 category: services/information
-version: 0.2.0
+version: 0.2.1
 line: "news and blogs the person follows, from their RSS or Atom feeds: the newest stories, each with its publisher"
 module:                         # a WASM module in Nina's own process, on her contract (nina-live wasmplug/ABI.md)
   wasm: nina-feeds.wasm         # its release carries nina-feeds.wasm

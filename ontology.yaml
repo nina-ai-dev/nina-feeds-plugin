@@ -4,7 +4,7 @@ ontology: nina_ontology
 entities:
   feed: {class: feed}
   story: {class: statement}      # what the publisher says, not a fact of hers
-  publisher: {class: service}
+  publisher: {class: service_agent}
 tools:                           # the field's operations
   feeds_list: {read: feed}       # list_feeds
   feeds_read: {read: statement}  # read_stories
