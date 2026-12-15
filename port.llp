@@ -1,0 +1,23 @@
+% nina-feeds-plugin in her ontology's terms (nina-live skills/nina/plugin-writing 4d): its port, checked by the
+% compiler against her classes; port.rows is generated from it by `metisc --rows` (nina-narratives ontology/ports.py
+% --write). Her desk field (ontology/fields/desk.yaml): a feed is a record, its stories what the publisher says (not a
+% fact of hers), its publisher a service agent. Following a feed is adding one, unfollowing removing it.
+catalog feeds_port 1.
+include "ontology/port/terms.llp".
+
+type feeds_own < own {feeds_list feeds_read}.     % tools: feeds_list: {read: feed}; feeds_read: {read: statement}
+reads(feeds_list, feed).
+reads(feeds_read, statement).
+
+type feeds_verb < offered {feeds_follow feeds_unfollow}.
+does(feeds_follow, add, feed).                    % follow_feed
+does(feeds_unfollow, remove, feed).               % unfollow_feed
+
+type feeds_notion < notion {feed story publisher}.
+stands_for(feed, exact, feed).
+stands_for(story, broad, statement).
+stands_for(publisher, broad, service_agent).
+
+type feeds_skill < skill {desk news}.             % news: her voice's own read (nina_news_headlines)
+provides(desk, feed). provides(desk, statement).
+provides(news, feed). provides(news, statement).

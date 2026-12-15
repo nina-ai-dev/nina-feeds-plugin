@@ -1,0 +1,73 @@
+# metis rows — catalog feeds_port v1; GENERATED, do not edit.
+W 1
+E individuals individual is_a
+E offering offered does fits told_by usual persons filled runs fired_by approved_for by reaches
+E owning own passes drafts runs reads hosted
+E replaying replayed replays
+E naming notion stands_for
+E reporting report reports gives raises shows proposes happened opens_wait
+E noting command notes
+E observing sensor tells measures reads_as signs
+E providing skill provides
+T individual class base
+T offered verb base
+T own verb open
+T replayed verb open
+T command - open
+T notion - base
+T report - open
+T sensor - base
+T skill - base
+T feeds_own own closed feeds_list feeds_read
+T feeds_verb offered closed feeds_follow feeds_unfollow
+T feeds_notion notion closed feed story publisher
+T feeds_skill skill closed desk news
+H approved_for
+H by
+H does
+h feeds_follow add feed
+h feeds_unfollow remove feed
+H drafts
+H filled
+H fired_by
+H fits
+h feeds_follow
+h feeds_unfollow
+H gives
+H happened
+H hosted
+H is_a
+H measures
+H notes
+H opens_wait
+H passes
+h *own
+h feeds_list
+h feeds_read
+H persons
+H proposes
+H provides
+h desk feed
+h desk statement
+h news feed
+h news statement
+H raises
+H reaches
+H reads
+h feeds_list feed
+h feeds_read statement
+H reads_as
+H replays
+h *replayed
+H reports
+h *report
+H runs
+H shows
+H signs
+H stands_for
+h feed exact feed
+h publisher broad service_agent
+h story broad statement
+H tells
+H told_by
+H usual

@@ -2,7 +2,7 @@
 // key, no account). It answers in the terms of her ontology's desk field (nina-narratives ontology/fields/desk.yaml):
 // a feed, its stories, its publisher. A story is its publisher's statement, never a fact of hers: every story it gives
 // names its publisher, so she can say whose it is. Following and leaving a feed are its deeds (her rules are asked
-// first: its ontology.yaml); the list of feeds followed is its own file in its data folder. Its news skill
+// first: its port, port.llp); the list of feeds followed is its own file in its data folder. Its news skill
 // (nina_news_headlines) is her voice's own read: "what is the news today?" is answered by it, with no task.
 package plugin
 
